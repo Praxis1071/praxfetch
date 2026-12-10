@@ -1,52 +1,52 @@
 # praxfetch
 
-A fast, zero-subprocess Linux system-information fetch utility written in Rust.
+Rust ile yazılmış, hızlı ve alt süreç başlatmayan bir Linux sistem bilgisi görüntüleme aracı.
 
-## What praxfetch does
+## praxfetch ne yapar?
 
-praxfetch reads Linux kernel and system metadata directly instead of spawning external commands. It is designed around three principles:
+praxfetch, harici komutlar çalıştırmak yerine Linux çekirdeği ve sistem üstverilerini doğrudan okur. Üç temel ilke üzerine tasarlanmıştır:
 
-- **Fast startup:** keep detection small and avoid shelling out.
-- **Honest output:** unavailable data is reported as unavailable instead of being guessed.
-- **Arch-first correctness:** validate behavior on Arch Linux x86_64 and CachyOS before making broader compatibility claims; use documented Linux interfaces such as /proc, /sys, /etc/os-release, and POSIX APIs.
+- **Hızlı başlangıç:** Tespit işlemlerini küçük tutar ve harici komut çalıştırmaz.
+- **Dürüst çıktı:** Kullanılamayan verileri tahmin etmek yerine kullanılamıyor olarak bildirir.
+- **Önce Arch doğruluğu:** Daha geniş uyumluluk iddialarında bulunmadan önce Arch Linux x86_64 ve CachyOS üzerinde davranışı doğrular; /proc, /sys, /etc/os-release ve POSIX API'leri gibi belgelenmiş Linux arayüzlerini kullanır.
 
-## Current modules
+## Mevcut modüller
 
-- **User / Hostname** — $USER + /proc/sys/kernel/hostname
-- **OS** — /etc/os-release, falling back to /usr/lib/os-release; PRETTY_NAME is preferred for display
-- **Host** — DMI vendor/product when available
-- **Kernel** — /proc/sys/kernel/osrelease
-- **Uptime** — /proc/uptime; malformed or unavailable values are reported as unknown rather than a fabricated zero
-- **Load Average** — /proc/loadavg; malformed or incomplete fields are reported as unavailable instead of shifting later values into the wrong columns
-- **Packages** — Pacman, dpkg, APK, and RPM detection, including the modern /usr/lib/sysimage/rpm database location
-- **Shell** — $SHELL and exported shell-version variables when available
-- **DE/WM** — XDG_CURRENT_DESKTOP / DESKTOP_SESSION
+- **Kullanıcı / Ana makine adı** — $USER + /proc/sys/kernel/hostname
+- **İşletim sistemi** — /etc/os-release; bulunamazsa /usr/lib/os-release kullanılır. Görüntüleme için öncelik PRETTY_NAME alanındadır.
+- **Ana makine** — Kullanılabilir olduğunda DMI üreticisi/ürün bilgisi
+- **Çekirdek** — /proc/sys/kernel/osrelease
+- **Çalışma süresi** — /proc/uptime; bozuk veya kullanılamayan değerler uydurma sıfır yerine bilinmiyor olarak bildirilir.
+- **Yük ortalaması** — /proc/loadavg; bozuk veya eksik alanlar, sonraki değerlerin yanlış sütunlara kaydırılması yerine kullanılamıyor olarak bildirilir.
+- **Paketler** — Pacman, dpkg, APK ve RPM tespiti; modern /usr/lib/sysimage/rpm veritabanı konumu dâhil
+- **Kabuk** — Kullanılabilir olduğunda $SHELL ve dışa aktarılmış kabuk sürümü değişkenleri
+- **Masaüstü ortamı / Pencere yöneticisi** — XDG_CURRENT_DESKTOP / DESKTOP_SESSION
 - **Terminal** — TERM_PROGRAM / TERM
-- **CPU** — model from /proc/cpuinfo; online logical threads and physical cores from kernel topology; frequency prefers hardware-reported CPUFreq measurements, weights policy values by online CPUs, and clearly falls back to scaling_cur_freq only when needed
-- **CPU Temperature** — prefers CPU package/die readings, ignores hwmon channels marked faulty, excludes AMD Tctl-only control readings from physical temperature, and falls back to matching CPU thermal zones
-- **Memory** — /proc/meminfo
-- **Swap** — /proc/meminfo
-- **Mounted Storage** — parses /proc/self/mountinfo as raw bytes, decodes the kernel-defined escaped mount paths, and preserves non-UTF-8 Unix path bytes, excludes pseudo, remote, FUSE, and overlay filesystems, deduplicates bind mounts by major:minor, and uses POSIX statvfs() to aggregate accessible filesystem capacity without subprocesses
-- **Battery** — /sys/class/power_supply/BAT* when available; preserves charging, discharging, full, and not-charging states, and avoids mixing incompatible energy/charge units and rejects invalid capacity weights when aggregating multiple batteries
-- **GPU** — Linux DRM/sysfs card devices and kernel driver; resolves PCI vendor/device IDs through the locally installed pci.ids database when available, with readable vendor/ID fallback
-- **Display** — connected DRM connector names; active resolution is not inferred from the list of supported modes exposed by sysfs
-- **Network** — interface count, operational link state, and wireless interface count (detected internally; not shown in the minimal default output)
+- **CPU** — Model /proc/cpuinfo üzerinden alınır; çevrimiçi mantıksal iş parçacıkları ve fiziksel çekirdekler çekirdek topolojisinden belirlenir. Frekans için öncelik donanımın bildirdiği CPUFreq ölçümlerindedir; politika değerleri çevrimiçi CPU sayısına göre ağırlıklandırılır ve yalnızca gerektiğinde scaling_cur_freq değerine açıkça belirtilen bir geri dönüş yapılır.
+- **CPU sıcaklığı** — Öncelik CPU paketi/kalıp okumalarındadır; hatalı olarak işaretlenmiş hwmon kanalları yok sayılır, yalnızca kontrol amaçlı AMD Tctl okumaları fiziksel sıcaklık hesabına katılmaz ve eşleşen CPU termal bölgelerine geri dönüş yapılır.
+- **Bellek** — /proc/meminfo
+- **Takas alanı (Swap)** — /proc/meminfo
+- **Bağlı depolama** — /proc/self/mountinfo ham bayt olarak ayrıştırılır; çekirdek tarafından tanımlanan kaçışlı bağlama yolları çözülür ve UTF-8 olmayan Unix yol baytları korunur. Sahte, uzak, FUSE ve overlay dosya sistemleri dışarıda bırakılır; bind mount'lar major:minor değerine göre tekilleştirilir. Erişilebilir dosya sistemi kapasitesi, alt süreç başlatmadan POSIX statvfs() ile birleştirilir.
+- **Pil** — Kullanılabilir olduğunda /sys/class/power_supply/BAT*; şarj oluyor, deşarj oluyor, dolu ve şarj olmuyor durumları korunur. Birbiriyle uyumsuz enerji/şarj birimleri karıştırılmaz ve birden fazla pil birleştirilirken geçersiz kapasite ağırlıkları reddedilir.
+- **GPU** — Linux DRM/sysfs kart aygıtları ve çekirdek sürücüsü; kullanılabilir olduğunda PCI üretici/aygıt kimlikleri yerel pci.ids veritabanından çözülür, bu mümkün değilse okunabilir üretici/kimlik bilgisi gösterilir.
+- **Ekran** — Bağlı DRM konektör adları; sysfs tarafından sunulan desteklenen modlar listesinden etkin çözünürlük çıkarımı yapılmaz.
+- **Ağ** — Arayüz sayısı, çalışma bağlantısı durumu ve kablosuz arayüz sayısı (dahili olarak tespit edilir; varsayılan sade çıktıda gösterilmez).
 
-## ASCII logo
+## ASCII logosu
 
-praxfetch always displays the same Tux ASCII mascot on every Linux distribution. The default output is intentionally minimal: username@hostname, OS, host, kernel, uptime, package count, and used/total memory in whole MiB. No additional system fields or color-block footer are printed by default. Distribution-specific color accents may still be applied.
+praxfetch, tüm Linux dağıtımlarında her zaman aynı Tux ASCII maskotunu gösterir. Varsayılan çıktı bilinçli olarak sadedir: kullanıcı@ana makine adı, işletim sistemi, ana makine, çekirdek, çalışma süresi, paket sayısı ve MiB cinsinden kullanılan/toplam bellek. Varsayılan olarak ek sistem alanları veya renk bloklu alt bilgi yazdırılmaz. Dağıtıma özgü renk vurguları yine de uygulanabilir.
 
-## Design constraints
+## Tasarım kısıtları
 
-- **Zero subprocesses:** no Command::new, shell execution, uname, pacman, dpkg, rpm, or similar external command calls.
-- **No network access:** normal operation is completely local.
-- **No privileged access required:** missing or unreadable system files simply fall back to an unavailable value.
-- **No guessed shell versions:** praxfetch never launches a shell to ask for its version.
-- **Native hardware detection:** GPU, display, battery, and network data come from Linux sysfs/proc interfaces rather than external utilities.
-- **No misleading package count:** Arch package counts use the default `/var/lib/pacman/local` database path; custom `DBPath` overrides in `pacman.conf` are not resolved yet. RPM is detected but intentionally reports count unavailable until a native parser is implemented.
-- **No ANSI alignment bugs:** widths are calculated before color escape sequences are applied.
+- **Sıfır alt süreç:** Command::new, kabuk çalıştırma, uname, pacman, dpkg, rpm veya benzeri harici komut çağrıları kullanılmaz.
+- **Ağ erişimi yok:** Normal çalışma tamamen yereldir.
+- **Yükseltilmiş yetki gerekmez:** Eksik veya okunamayan sistem dosyaları, kullanılamıyor değerine geri döner.
+- **Tahmin edilen kabuk sürümü yok:** praxfetch sürümünü öğrenmek için kabuk başlatmaz.
+- **Yerel donanım tespiti:** GPU, ekran, pil ve ağ verileri harici araçlar yerine Linux sysfs/proc arayüzlerinden alınır.
+- **Yanıltıcı paket sayısı yok:** Arch paket sayıları varsayılan `/var/lib/pacman/local` veritabanı yolunu kullanır; pacman.conf içindeki özel `DBPath` geçersiz kılmaları henüz çözümlenmez. RPM tespit edilir ancak yerel ayrıştırıcı uygulanana kadar paket sayısı bilerek kullanılamıyor olarak bildirilir.
+- **ANSI hizalama hatası yok:** Genişlikler, renk kaçış dizileri uygulanmadan önce hesaplanır.
 
-## CLI
+## Komut satırı
 
 ~~~bash
 praxfetch
@@ -56,21 +56,21 @@ praxfetch --help
 praxfetch --version
 ~~~
 
---no-color and the standard NO_COLOR environment convention disable ANSI colors.
+`--no-color` ve standart `NO_COLOR` ortam değişkeni kuralı ANSI renklerini devre dışı bırakır.
 
-## Installation
+## Kurulum
 
-Install the current source revision into the user-local Cargo binary directory:
+Mevcut kaynak revizyonunu kullanıcıya ait yerel Cargo ikili dosya dizinine kurun:
 
 ```bash
 bash scripts/install.sh
 ```
 
-The installer builds the optimized release binary, copies it to `$CARGO_HOME/bin` (or `~/.cargo/bin` when `CARGO_HOME` is unset), and adds that directory to the startup configuration for Bash, Zsh, or Fish when it is missing from PATH. If it updates the shell configuration, open a new terminal once; afterwards, run `praxfetch` directly from any directory.
+Kurulum betiği optimize edilmiş sürüm ikili dosyasını derler, `$CARGO_HOME/bin` dizinine (CARGO_HOME ayarlanmamışsa `~/.cargo/bin`) kopyalar ve bu dizin PATH içinde yoksa Bash, Zsh veya Fish başlangıç yapılandırmasına ekler. Kabuk yapılandırması güncellenirse bir kez yeni terminal açın; sonrasında `praxfetch` komutunu herhangi bir dizinden doğrudan çalıştırabilirsiniz.
 
-To update an existing installation, run the same installer again. It replaces the previous user-local binary without requiring root privileges.
+Mevcut kurulumu güncellemek için aynı kurulum betiğini yeniden çalıştırın. Önceki kullanıcı yerel ikili dosyasını root yetkisi gerektirmeden değiştirir.
 
-## Build and test
+## Derleme ve test
 
 ~~~bash
 cargo fmt --all -- --check
@@ -81,41 +81,41 @@ cargo build --release
 ./target/release/praxfetch
 ~~~
 
-The GitHub Actions workflow runs formatting, compilation, tests, and Clippy on pushes to main and pull requests.
+GitHub Actions iş akışı, main dalına yapılan push işlemlerinde ve pull request'lerde biçimlendirme, derleme, testler ve Clippy denetimlerini çalıştırır.
 
-## Performance
+## Performans
 
-The project targets millisecond-level startup. **5 ms is a target, not a guaranteed bound.** Actual time depends on filesystem cache state, terminal rendering, package database size, CPU, and the runtime environment.
+Proje milisaniye düzeyinde başlangıç süresini hedefler. **5 ms bir hedeftir, garanti edilen bir üst sınır değildir.** Gerçek süre; dosya sistemi önbelleğinin durumuna, terminal görüntülemesine, paket veritabanının boyutuna, CPU'ya ve çalışma ortamına bağlıdır.
 
-Package counting is one of the potentially expensive operations because some package databases require directory traversal or text parsing. This is deliberately preferred over executing a package-manager command, preserving the zero-subprocess guarantee.
+Paket sayımı, bazı paket veritabanlarının dizin dolaşımı veya metin ayrıştırması gerektirmesi nedeniyle potansiyel olarak maliyetli işlemlerden biridir. Alt süreç başlatmama garantisini korumak için paket yöneticisi komutu çalıştırmak yerine bu yöntem bilinçli olarak tercih edilir.
 
-For a repeatable warm-start measurement on Arch Linux, install the optional external benchmark tool and run:
+Arch Linux üzerinde tekrarlanabilir bir sıcak başlangıç ölçümü için isteğe bağlı harici kıyaslama aracını kurun ve çalıştırın:
 
 ~~~bash
 sudo pacman -S hyperfine
 bash scripts/benchmark-startup.sh
 ~~~
 
-The script builds the release binary, performs 10 warm-up runs and 100 measured runs, and saves Hyperfine's JSON report under `target/benchmarks/`. It also prints the kernel, architecture, CPU model, Rust version, and CPU governor when available. Do not compare results from different machines or power states as if they were equivalent.
+Betik sürüm ikili dosyasını derler, 10 ısınma ve 100 ölçüm çalıştırması yapar ve Hyperfine'ın JSON raporunu `target/benchmarks/` altına kaydeder. Ayrıca kullanılabilir olduğunda çekirdeği, mimariyi, CPU modelini, Rust sürümünü ve CPU yöneticisini yazdırır. Farklı makinelerden veya güç durumlarından alınan sonuçları eşdeğermiş gibi karşılaştırmayın.
 
-The release profile uses optimization, ThinLTO, one codegen unit, abort-on-panic, and symbol stripping. These settings favor a compact, optimized release binary; actual startup performance must still be measured on real hardware.
+Sürüm profili optimizasyon, ThinLTO, tek bir codegen birimi, panic durumunda sonlandırma ve sembol ayıklama kullanır. Bu ayarlar küçük ve optimize edilmiş bir sürüm ikili dosyasını hedefler; gerçek başlangıç performansı yine de gerçek donanımda ölçülmelidir.
 
-## Architecture
+## Mimari
 
-The code is intentionally small, but follows a useful detection/formatting boundary:
+Kod bilinçli olarak küçük tutulmuştur; ancak tespit ve biçimlendirme arasında yararlı bir sınır izler:
 
-- src/info.rs — current Linux detection, parsing, validation, and formatting implementation; further modular extraction is planned in ROADMAP.md.
-- src/info/os_release.rs — isolated, deterministic parsing of os-release quoted and escaped values.
-- src/info/packages.rs — package database detection and native package counts, prioritizing the Arch pacman local database.
-- src/ascii.rs — the single Tux logo, terminal-width-safe padding, and distro-aware color accents.
-- src/main.rs — CLI parsing and final presentation.
+- src/info.rs — Mevcut Linux tespit, ayrıştırma, doğrulama ve biçimlendirme uygulaması; daha ileri modüler ayrıştırma ROADMAP.md içinde planlanmıştır.
+- src/info/os_release.rs — os-release içindeki tırnaklı ve kaçışlı değerlerin yalıtılmış, belirleyici biçimde ayrıştırılması.
+- src/info/packages.rs — Paket veritabanı tespiti ve yerel paket sayımları; Arch pacman yerel veritabanına öncelik verir.
+- src/ascii.rs — Tek Tux logosu, terminal genişliğine güvenli dolgu ve dağıtımı dikkate alan renk vurguları.
+- src/main.rs — Komut satırı ayrıştırması ve son sunum.
 
-This mirrors a principle used by mature fetch tools such as Fastfetch: detection logic should not depend on presentation logic.
+Bu yaklaşım, Fastfetch gibi olgun sistem bilgisi araçlarında kullanılan bir ilkeyi izler: tespit mantığı sunum mantığına bağlı olmamalıdır.
 
-## Development roadmap
+## Geliştirme yol haritası
 
-The prioritized implementation strategy, completed work, acceptance criteria, and research references are maintained in [ROADMAP.md](ROADMAP.md). Update that file alongside implementation work; it is the project's development source of truth.
+Önceliklendirilmiş uygulama stratejisi, tamamlanan işler, kabul ölçütleri ve araştırma referansları [ROADMAP.md](ROADMAP.md) dosyasında tutulur. Bu dosya uygulama çalışmalarıyla birlikte güncellenmelidir; projenin geliştirme sürecindeki temel başvuru kaynağıdır.
 
-## License
+## Lisans
 
 MIT
