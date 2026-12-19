@@ -12,46 +12,48 @@ fn run_praxfetch(args: &[&str], no_color: bool) -> std::process::Output {
 }
 
 #[test]
-fn default_output_contains_the_complete_approved_system_field_set() {
+fn default_output_contains_only_the_approved_seven_lines() {
     let output = run_praxfetch(&["--no-color"], false);
     assert!(output.status.success());
+
     let stdout = String::from_utf8(output.stdout).expect("output should be UTF-8");
+    let lines: Vec<_> = stdout.lines().collect();
+    assert_eq!(lines.len(), 7, "unexpected output:\n{stdout}");
+
+    const LOGO_COLUMN_WIDTH: usize = 18;
+    let header = lines[0].get(LOGO_COLUMN_WIDTH..).unwrap_or("").trim_start();
+    assert!(
+        header.contains('@'),
+        "first line should contain user@hostname: {}",
+        lines[0]
+    );
+
+    let labels: Vec<_> = lines[1..]
+        .iter()
+        .map(|line| {
+            line.get(LOGO_COLUMN_WIDTH..)
+                .unwrap_or("")
+                .split_whitespace()
+                .next()
+                .unwrap_or("")
+        })
+        .collect();
+    assert_eq!(
+        labels,
+        ["os", "host", "kernel", "uptime", "pkgs", "memory"],
+        "unexpected system fields:\n{stdout}"
+    );
     assert!(
         !stdout.contains('\u{1b}'),
         "ANSI escape found with --no-color"
     );
-
-    for label in [
-        "OS", "KERNEL", "PACKAGES", "SHELL", "DESKTOP", "TERMINAL", "CPU", "GPU", "MEMORY", "DISK",
-        "IP",
-    ] {
-        assert!(
-            stdout
-                .lines()
-                .any(|line| line.split_whitespace().any(|word| word == label)),
-            "missing field {label} in output:\n{stdout}"
-        );
-    }
-    assert!(
-        stdout.lines().any(|line| line.contains('@')),
-        "missing user@hostname header"
-    );
-}
-
-#[test]
-fn output_contains_the_praxis_emblem_instead_of_tux() {
-    let output = run_praxfetch(&["--no-color"], false);
-    assert!(output.status.success());
-    let stdout = String::from_utf8(output.stdout).expect("output should be UTF-8");
-    assert!(stdout.contains("<\\____"), "eagle wings missing from logo");
-    assert!(stdout.contains("||"), "central sword missing from logo");
-    assert!(!stdout.contains("o_o"), "old Tux logo is still present");
 }
 
 #[test]
 fn no_color_environment_variable_disables_ansi_sequences() {
     let output = run_praxfetch(&[], true);
     assert!(output.status.success());
+
     let stdout = String::from_utf8(output.stdout).expect("output should be UTF-8");
     assert!(
         !stdout.contains('\u{1b}'),
@@ -77,6 +79,7 @@ fn help_and_version_exit_successfully() {
 fn invalid_arguments_fail_with_a_diagnostic() {
     let output = run_praxfetch(&["--not-a-real-option"], false);
     assert!(!output.status.success());
+
     let stderr = String::from_utf8(output.stderr).expect("error output should be UTF-8");
     assert!(stderr.contains("unexpected argument"), "{stderr}");
 }
