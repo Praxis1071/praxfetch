@@ -2,7 +2,7 @@
 
 > **Purpose:** Build praxfetch into a dependable, fast, maintainable Linux system-information CLI without sacrificing its defining constraints.
 >
-> **Last reviewed:** 2026-11-11  
+> **Last reviewed:** 2026-12-19  
 > **Current baseline:** `0.1.0` · Rust 2021 · MIT · 48 automated tests; latest fully green single-run CI before the Arch container job: [run #178](https://github.com/Praxis1071/praxfetch/actions/runs/43095033627), commit `600feb4f37ea80a88c2bb5832a1571cd1b24cc72`.
 
 This is the project's source of truth for development priorities. Keep it updated as work lands. A checkbox is only marked complete after the implementation is present, relevant tests pass, documentation is updated, and the latest applicable CI run succeeds.
@@ -128,6 +128,17 @@ These three workstreams are the project's central quality goals. They take prece
 - [x] GitHub Actions checks formatting, compilation, tests, Clippy warnings, and release compilation.
 - [x] Automated tests cover important parsing and edge cases, including OS metadata, CPU topology/frequency, CPU temperature selection, PCI IDs, mountinfo, battery aggregation, and formatting.
 - [x] Latest verified baseline: 43 tests passed; format, compile, source invariant audit, Clippy, and release build passed in [Actions run #142](https://github.com/Praxis1071/praxfetch/actions/runs/43090814311).
+
+## 4. User-approved next output revision
+
+**Status: planned — not implemented yet.** This is the next explicitly approved user-facing change; preserve the existing behavior until implementation and tests are ready.
+
+- [ ] Replace the current Tux ASCII art with a detailed terminal-friendly ASCII rendition of the symbol from the user's first reference image only: triangular Seljuk-inspired emblem, vertical sword, and double-headed eagle. Exclude the words, numbers, background, neon effects, and circuit decorations. Use the BlackArch screenshot only as a reference for ASCII scale and left-logo/right-information layout.
+- [ ] Show these system fields beside the logo: **OS, Kernel, Packages, Shell, Desktop Environment or Window Manager, Terminal, CPU, GPU, Memory, Disk, and IP Address**.
+- [ ] Keep the output compact, aligned, readable, and color-safe in supported terminals; retain graceful handling for unavailable values.
+- [ ] Add/update ASCII rendering and output-contract tests; update README and verify all quality gates before marking this work complete.
+
+---
 
 ## 4. Prioritized implementation roadmap
 
