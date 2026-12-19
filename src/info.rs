@@ -1247,9 +1247,8 @@ fn read_terminal() -> String {
 }
 
 fn format_ipv6_address(octets: [u8; 16]) -> String {
-    let segments: [u16; 8] = std::array::from_fn(|index| {
-        u16::from_be_bytes([octets[index * 2], octets[index * 2 + 1]])
-    });
+    let segments: [u16; 8] =
+        std::array::from_fn(|index| u16::from_be_bytes([octets[index * 2], octets[index * 2 + 1]]));
 
     let mut best_start = 0usize;
     let mut best_length = 0usize;
