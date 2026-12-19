@@ -21,12 +21,6 @@ pub struct OsInfo {
 }
 
 #[derive(Default)]
-pub struct HostInfo {
-    pub vendor: String,
-    pub product: String,
-}
-
-#[derive(Default)]
 #[allow(dead_code)]
 pub struct CpuInfo {
     pub model: String,
@@ -380,7 +374,6 @@ pub struct SystemInfo {
     pub user: String,
     pub hostname: String,
     pub os: OsInfo,
-    pub host: HostInfo,
     pub kernel: String,
     pub uptime: Option<f64>,
     pub load_avg: Option<(f64, f64, f64)>,
@@ -1558,8 +1551,6 @@ pub fn network(n: &NetworkInfo) -> String {
         n.up, n.interfaces, n.wireless
     )
 }
-
-#[allow(dead_code)]
 
 pub fn cpu(c: &CpuInfo) -> String {
     if c.model.is_empty() || c.model == "unknown" {
