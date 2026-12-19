@@ -22,8 +22,8 @@ fn default_output_contains_the_complete_approved_system_field_set() {
     );
 
     for label in [
-        "os", "kernel", "packages", "shell", "desktop", "terminal", "cpu", "gpu", "memory", "disk",
-        "ip",
+        "OS", "KERNEL", "PACKAGES", "SHELL", "DESKTOP", "TERMINAL", "CPU", "GPU", "MEMORY", "DISK",
+        "IP",
     ] {
         assert!(
             stdout
