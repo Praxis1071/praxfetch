@@ -123,6 +123,16 @@ fn read_path(path: &Path) -> String {
         .unwrap_or_default()
 }
 
+fn known_gpu_model(vendor: &str, device: &str) -> Option<&'static str> {
+    match (vendor.to_ascii_lowercase().as_str(), device.to_ascii_lowercase().as_str()) {
+        ("0x8086", "3e92") => Some("UHD Graphics 630"),
+        ("0x8086", "3e91") => Some("UHD Graphics 630"),
+        ("0x8086", "3e98") => Some("UHD Graphics 620"),
+        ("0x8086", "3ea0") => Some("UHD Graphics 620"),
+        _ => None,
+    }
+}
+
 fn gpu_vendor_name(vendor: &str) -> Option<&'static str> {
     match vendor.to_ascii_lowercase().as_str() {
         "0x8086" => Some("Intel"),
@@ -174,10 +184,12 @@ fn read_gpu() -> GpuInfo {
             let device_id = normalize_pci_id(&read_path(&device.join("device")));
             if !vendor.is_empty() && !device_id.is_empty() {
                 wanted_ids.insert((vendor.clone(), device_id.clone()));
-                gpu_name = match gpu_vendor_name(&format!("0x{vendor}")) {
-                    Some(vendor_name) => format!("{vendor_name} GPU 0x{device_id}"),
-                    None => format!("0x{vendor}:0x{device_id}"),
-                };
+                gpu_name = known_gpu_model(&format!("0x{vendor}"), &device_id)
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| match gpu_vendor_name(&format!("0x{vendor}")) {
+                        Some(vendor_name) => format!("{vendor_name} GPU 0x{device_id}"),
+                        None => format!("0x{vendor}:0x{device_id}"),
+                    });
                 pci_lookup = Some((vendor, device_id));
             }
         }
@@ -1632,6 +1644,13 @@ mod tests {
             format_ipv6_address([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
             "2001:db8::1"
         );
+    }
+
+    #[test]
+    fn known_intel_integrated_gpu_ids_have_readable_names_without_pci_database() {
+        assert_eq!(known_gpu_model("0x8086", "3e92"), Some("UHD Graphics 630"));
+        assert_eq!(known_gpu_model("0x8086", "3e98"), Some("UHD Graphics 620"));
+        assert_eq!(known_gpu_model("0x10de", "3e92"), None);
     }
 
     #[test]
