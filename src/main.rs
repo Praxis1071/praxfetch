@@ -40,7 +40,7 @@ fn main() {
         ("", format!("{}@{}", system.user, system.hostname)),
         ("OS", info::os_label(&system.os)),
         (
-            "kernel",
+            "KERNEL",
             if system.kernel.is_empty() {
                 "unknown".to_owned()
             } else {
