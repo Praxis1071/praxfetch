@@ -34,9 +34,9 @@ praxfetch, harici komutlar çalıştırmak yerine Linux çekirdeği ve sistem ü
 
 ## ASCII logosu ve varsayılan çıktı
 
-Varsayılan ASCII logosu, Praxis profilindeki üçgen Selçuklu esintili sembolü, dikey kılıcı ve çift başlı kartalı yalnızca ASCII karakterleriyle yorumlar. Profildeki yazı, numara, arka plan ve neon/devre süsleri çıktıya dahil edilmez. Logo, sistem bilgileri sağında kalacak şekilde hizalanır ve dağıtıma göre renk vurgusu alır.
+Varsayılan ASCII logosu, Praxis profilindeki üçgen Selçuklu esintili sembolü, dikey kılıcı ve çift başlı kartalı yalnızca ASCII karakterleriyle kompakt ve simetrik biçimde yorumlar. Profildeki yazı, numara, arka plan ve neon/devre süsleri çıktıya dahil edilmez. Logo, sistem bilgileri sağında kalacak şekilde hizalanır ve dağıtıma göre renk vurgusu alır.
 
-Varsayılan bilgi alanları: kullanıcı@ana makine, işletim sistemi, çekirdek, paket sayısı, kabuk, masaüstü ortamı/pencere yöneticisi, terminal, CPU, GPU, bellek, disk ve yerel IP adresleri. Bulunamayan bilgiler `unknown` olarak gösterilir; IP tespiti yalnızca yerel arayüz adreslerini okur, harici ağa bağlanmaz.
+Varsayılan bilgi alanları: kullanıcı@ana makine, OS, KERNEL, PACKAGES, SHELL, DESKTOP, TERMINAL, CPU, GPU, MEMORY, DISK ve IP. Paket yöneticisi biliniyorsa paket sayısıyla birlikte gösterilir; CPU modeli ve anlık frekans tekrar etmeyecek şekilde kısaltılır. IP alanında etkin IPv4 tercih edilir, IPv4 yoksa IPv6 gösterilir. Bulunamayan bilgiler `unknown` olarak gösterilir; IP tespiti yalnızca yerel arayüz adreslerini okur, harici ağa bağlanmaz.
 
 ## Tasarım kısıtları
 
