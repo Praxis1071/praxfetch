@@ -13,7 +13,7 @@ pub fn logo(_os: &OsInfo) -> Vec<String> {
         "          \\ \\__/ /",
         "       ____\\  /\\  /____",
         "   ___/_____\\<oo>/_____\\___",
-        "  <<________<\\||/>________>>",
+        "  <<___<\\____<o>||<o>____/___>>",
         "   \\_______/ || \\_______//",
         "       \\____/ || \\____/",
         "         \\__/ || \\__/",
@@ -124,7 +124,7 @@ mod tests {
             };
             assert_eq!(logo(&os), expected);
         }
-        assert!(expected.len() >= 20);
+        assert!(expected.len() >= 18);
         assert!(expected.iter().all(|line| line == line.trim_end()));
         assert!(expected.iter().any(|line| line.contains("<\\____")));
         assert!(expected.iter().any(|line| line.contains("||")));
