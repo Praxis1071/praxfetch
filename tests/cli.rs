@@ -16,15 +16,26 @@ fn default_output_contains_the_complete_approved_system_field_set() {
     let output = run_praxfetch(&["--no-color"], false);
     assert!(output.status.success());
     let stdout = String::from_utf8(output.stdout).expect("output should be UTF-8");
-    assert!(!stdout.contains('\u{1b}'), "ANSI escape found with --no-color");
+    assert!(
+        !stdout.contains('\u{1b}'),
+        "ANSI escape found with --no-color"
+    );
 
-    for label in ["os", "kernel", "packages", "shell", "desktop", "terminal", "cpu", "gpu", "memory", "disk", "ip"] {
+    for label in [
+        "os", "kernel", "packages", "shell", "desktop", "terminal", "cpu", "gpu", "memory", "disk",
+        "ip",
+    ] {
         assert!(
-            stdout.lines().any(|line| line.split_whitespace().any(|word| word == label)),
+            stdout
+                .lines()
+                .any(|line| line.split_whitespace().any(|word| word == label)),
             "missing field {label} in output:\n{stdout}"
         );
     }
-    assert!(stdout.lines().any(|line| line.contains('@')), "missing user@hostname header");
+    assert!(
+        stdout.lines().any(|line| line.contains('@')),
+        "missing user@hostname header"
+    );
 }
 
 #[test]
@@ -42,7 +53,10 @@ fn no_color_environment_variable_disables_ansi_sequences() {
     let output = run_praxfetch(&[], true);
     assert!(output.status.success());
     let stdout = String::from_utf8(output.stdout).expect("output should be UTF-8");
-    assert!(!stdout.contains('\u{1b}'), "ANSI escape found with NO_COLOR");
+    assert!(
+        !stdout.contains('\u{1b}'),
+        "ANSI escape found with NO_COLOR"
+    );
 }
 
 #[test]
