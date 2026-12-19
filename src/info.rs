@@ -1196,7 +1196,6 @@ fn read_disk() -> DiskInfo {
     result
 }
 
-
 fn read_shell() -> String {
     env::var("SHELL")
         .ok()
@@ -1248,11 +1247,7 @@ fn read_terminal() -> String {
 }
 
 fn read_ip_addresses() -> String {
-    use std::{
-        collections::BTreeSet,
-        ffi::CStr,
-        ptr,
-    };
+    use std::{collections::BTreeSet, ffi::CStr, ptr};
 
     let mut head: *mut libc::ifaddrs = ptr::null_mut();
     // SAFETY: head is a valid out-pointer. On success libc initializes it with
@@ -1290,11 +1285,16 @@ fn read_ip_addresses() -> String {
                     libc::AF_INET6 => {
                         let socket_address = &*(entry.ifa_addr as *const libc::sockaddr_in6);
                         let octets = socket_address.sin6_addr.s6_addr;
-                        let loopback = octets[..15].iter().all(|byte| *byte == 0) && octets[15] == 1;
+                        let loopback =
+                            octets[..15].iter().all(|byte| *byte == 0) && octets[15] == 1;
                         let link_local = octets[0] == 0xfe && octets[1] & 0xc0 == 0x80;
                         let excluded = octets.iter().all(|byte| *byte == 0)
-                            || loopback || link_local || octets[0] == 0xff;
-                        if excluded { ptr::null() } else {
+                            || loopback
+                            || link_local
+                            || octets[0] == 0xff;
+                        if excluded {
+                            ptr::null()
+                        } else {
                             &socket_address.sin6_addr as *const _ as *const libc::c_void
                         }
                     }
