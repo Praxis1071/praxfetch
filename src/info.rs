@@ -1335,10 +1335,6 @@ pub fn collect() -> SystemInfo {
             .unwrap_or_else(|_| "unknown".into()),
         hostname: read("/proc/sys/kernel/hostname"),
         os: read_os(),
-        host: HostInfo {
-            vendor: read("/sys/class/dmi/id/sys_vendor"),
-            product: read("/sys/class/dmi/id/product_name"),
-        },
         kernel: read("/proc/sys/kernel/osrelease"),
         packages: packages::read_packages(),
         shell: read_shell(),
