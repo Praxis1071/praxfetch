@@ -131,10 +131,10 @@ These three workstreams are the project's central quality goals. They take prece
 
 ## 4. User-approved next output revision
 
-**Status: planned — not implemented yet.** This is the next explicitly approved user-facing change; preserve the existing behavior until implementation and tests are ready.
+**Status: implementation committed — automated and real-terminal verification pending.**
 
-- [ ] Replace the current Tux ASCII art with a detailed terminal-friendly ASCII rendition of the symbol from the user's first reference image only: triangular Seljuk-inspired emblem, vertical sword, and double-headed eagle. Exclude the words, numbers, background, neon effects, and circuit decorations. Use the BlackArch screenshot only as a reference for ASCII scale and left-logo/right-information layout.
-- [ ] Show these system fields beside the logo: **OS, Kernel, Packages, Shell, Desktop Environment or Window Manager, Terminal, CPU, GPU, Memory, Disk, and IP Address**.
+- [x] Replace the current Tux ASCII art with a detailed terminal-friendly ASCII rendition of the symbol from the user's first reference image only: triangular Seljuk-inspired emblem, vertical sword, and double-headed eagle. Exclude the words, numbers, background, neon effects, and circuit decorations. Use the BlackArch screenshot only as a reference for ASCII scale and left-logo/right-information layout.
+- [x] Show these system fields beside the logo: **OS, Kernel, Packages, Shell, Desktop Environment or Window Manager, Terminal, CPU, GPU, Memory, Disk, and IP Address**.
 - [ ] Keep the output compact, aligned, readable, and color-safe in supported terminals; retain graceful handling for unavailable values.
 - [ ] Add/update ASCII rendering and output-contract tests; update README and verify all quality gates before marking this work complete.
 
