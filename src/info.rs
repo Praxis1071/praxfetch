@@ -1198,7 +1198,10 @@ fn read_disk() -> DiskInfo {
 
 
 fn read_shell() -> String {
-    env::var("SHELL").unwrap_or_default()
+    env::var("SHELL")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "unknown".to_owned())
 }
 
 fn read_shell_version() -> String {
@@ -1241,7 +1244,7 @@ fn read_terminal() -> String {
 }
 
 fn read_ip_addresses() -> String {
-    use std::{collections::BTreeSet, net::{Ipv4Addr, Ipv6Addr}, ptr};
+    use std::{collections::BTreeSet, ffi::CStr, ptr};
 
     let mut head: *mut libc::ifaddrs = ptr::null_mut();
     // SAFETY: head is a valid out-pointer. On success libc initializes it with
@@ -1261,27 +1264,44 @@ fn read_ip_addresses() -> String {
                 && entry.ifa_flags & libc::IFF_UP as u32 != 0
                 && entry.ifa_flags & libc::IFF_LOOPBACK as u32 == 0
             {
-                let address = &*entry.ifa_addr;
-                match address.sa_family as i32 {
+                let family = (*entry.ifa_addr).sa_family as i32;
+                let address_ptr = match family {
                     libc::AF_INET => {
                         let socket_address = &*(entry.ifa_addr as *const libc::sockaddr_in);
-                        let ip = Ipv4Addr::from(socket_address.sin_addr.s_addr.to_ne_bytes());
-                        if !ip.is_loopback() && !ip.is_unspecified()
-                            && !ip.is_link_local() && !ip.is_multicast()
-                        {
-                            addresses.insert(ip.to_string());
+                        let octets = socket_address.sin_addr.s_addr.to_ne_bytes();
+                        let excluded = octets == [0, 0, 0, 0]
+                            || octets[0] == 127
+                            || (octets[0] == 169 && octets[1] == 254)
+                            || (224..=239).contains(&octets[0]);
+                        if excluded { ptr::null() } else {
+                            &socket_address.sin_addr as *const _ as *const libc::c_void
                         }
                     }
                     libc::AF_INET6 => {
                         let socket_address = &*(entry.ifa_addr as *const libc::sockaddr_in6);
-                        let ip = Ipv6Addr::from(socket_address.sin6_addr.s6_addr);
-                        if !ip.is_loopback() && !ip.is_unspecified()
-                            && !ip.is_unicast_link_local() && !ip.is_multicast()
-                        {
-                            addresses.insert(ip.to_string());
+                        let octets = socket_address.sin6_addr.s6_addr;
+                        let loopback = octets[..15].iter().all(|byte| *byte == 0) && octets[15] == 1;
+                        let link_local = octets[0] == 0xfe && octets[1] & 0xc0 == 0x80;
+                        let excluded = octets.iter().all(|byte| *byte == 0)
+                            || loopback || link_local || octets[0] == 0xff;
+                        if excluded { ptr::null() } else {
+                            &socket_address.sin6_addr as *const _ as *const libc::c_void
                         }
                     }
-                    _ => {}
+                    _ => ptr::null(),
+                };
+
+                if !address_ptr.is_null() {
+                    let mut buffer = [0 as libc::c_char; libc::INET6_ADDRSTRLEN as usize];
+                    let rendered = libc::inet_ntop(
+                        family,
+                        address_ptr,
+                        buffer.as_mut_ptr(),
+                        buffer.len() as libc::socklen_t,
+                    );
+                    if !rendered.is_null() {
+                        addresses.insert(CStr::from_ptr(rendered).to_string_lossy().into_owned());
+                    }
                 }
             }
             current = entry.ifa_next;
