@@ -21,6 +21,12 @@ pub struct OsInfo {
 }
 
 #[derive(Default)]
+pub struct HostInfo {
+    pub vendor: String,
+    pub product: String,
+}
+
+#[derive(Default)]
 #[allow(dead_code)]
 pub struct CpuInfo {
     pub model: String,
@@ -123,19 +129,6 @@ fn read_path(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-fn known_gpu_model(vendor: &str, device: &str) -> Option<&'static str> {
-    match (
-        vendor.to_ascii_lowercase().as_str(),
-        device.to_ascii_lowercase().as_str(),
-    ) {
-        ("0x8086", "3e92") => Some("UHD Graphics 630"),
-        ("0x8086", "3e91") => Some("UHD Graphics 630"),
-        ("0x8086", "3e98") => Some("UHD Graphics 620"),
-        ("0x8086", "3ea0") => Some("UHD Graphics 620"),
-        _ => None,
-    }
-}
-
 fn gpu_vendor_name(vendor: &str) -> Option<&'static str> {
     match vendor.to_ascii_lowercase().as_str() {
         "0x8086" => Some("Intel"),
@@ -187,12 +180,10 @@ fn read_gpu() -> GpuInfo {
             let device_id = normalize_pci_id(&read_path(&device.join("device")));
             if !vendor.is_empty() && !device_id.is_empty() {
                 wanted_ids.insert((vendor.clone(), device_id.clone()));
-                gpu_name = known_gpu_model(&format!("0x{vendor}"), &device_id)
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| match gpu_vendor_name(&format!("0x{vendor}")) {
-                        Some(vendor_name) => format!("{vendor_name} GPU 0x{device_id}"),
-                        None => format!("0x{vendor}:0x{device_id}"),
-                    });
+                gpu_name = match gpu_vendor_name(&format!("0x{vendor}")) {
+                    Some(vendor_name) => format!("{vendor_name} GPU 0x{device_id}"),
+                    None => format!("0x{vendor}:0x{device_id}"),
+                };
                 pci_lookup = Some((vendor, device_id));
             }
         }
@@ -389,6 +380,7 @@ pub struct SystemInfo {
     pub user: String,
     pub hostname: String,
     pub os: OsInfo,
+    pub host: HostInfo,
     pub kernel: String,
     pub uptime: Option<f64>,
     pub load_avg: Option<(f64, f64, f64)>,
@@ -406,7 +398,6 @@ pub struct SystemInfo {
     pub gpu: GpuInfo,
     pub display: DisplayInfo,
     pub network: NetworkInfo,
-    pub ip_address: String,
 }
 
 fn read(path: &str) -> String {
@@ -849,7 +840,6 @@ fn read_memory_and_swap() -> (MemoryInfo, SwapInfo) {
     parse_meminfo(&text)
 }
 
-#[allow(dead_code)]
 fn parse_uptime_seconds(text: &str) -> Option<f64> {
     let seconds = text.split_whitespace().next()?.parse::<f64>().ok()?;
     (seconds.is_finite() && seconds >= 0.0).then_some(seconds)
@@ -1205,184 +1195,12 @@ fn read_disk() -> DiskInfo {
     result
 }
 
-fn read_shell() -> String {
-    env::var("SHELL")
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| "unknown".to_owned())
-}
-
-fn read_shell_version() -> String {
-    ["FISH_VERSION", "BASH_VERSION", "ZSH_VERSION"]
-        .iter()
-        .find_map(|key| env::var(key).ok().filter(|value| !value.is_empty()))
-        .unwrap_or_default()
-}
-
-fn read_desktop_or_window_manager() -> String {
-    for key in [
-        "XDG_CURRENT_DESKTOP",
-        "XDG_SESSION_DESKTOP",
-        "DESKTOP_SESSION",
-    ] {
-        if let Ok(value) = env::var(key) {
-            if !value.trim().is_empty() {
-                return value.replace(':', " / ");
-            }
-        }
-    }
-
-    for (key, name) in [
-        ("HYPRLAND_INSTANCE_SIGNATURE", "Hyprland"),
-        ("SWAYSOCK", "Sway"),
-        ("I3SOCK", "i3"),
-        ("WAYFIRE_SOCKET", "Wayfire"),
-        ("KDE_FULL_SESSION", "KDE Plasma"),
-        ("GNOME_DESKTOP_SESSION_ID", "GNOME"),
-    ] {
-        if env::var_os(key).is_some() {
-            return name.to_owned();
-        }
-    }
-    "unknown".to_owned()
-}
-
-fn read_terminal() -> String {
-    env::var("TERM_PROGRAM")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .or_else(|| env::var("TERM").ok().filter(|value| !value.is_empty()))
-        .unwrap_or_else(|| "unknown".to_owned())
-}
-
-fn format_ipv6_address(octets: [u8; 16]) -> String {
-    let segments: [u16; 8] =
-        std::array::from_fn(|index| u16::from_be_bytes([octets[index * 2], octets[index * 2 + 1]]));
-
-    let mut best_start = 0usize;
-    let mut best_length = 0usize;
-    let mut index = 0usize;
-
-    while index < segments.len() {
-        if segments[index] != 0 {
-            index += 1;
-            continue;
-        }
-
-        let start = index;
-        while index < segments.len() && segments[index] == 0 {
-            index += 1;
-        }
-        let length = index - start;
-        if length > best_length && length >= 2 {
-            best_start = start;
-            best_length = length;
-        }
-    }
-
-    if best_length == 0 {
-        return segments
-            .iter()
-            .map(|segment| format!("{segment:x}"))
-            .collect::<Vec<_>>()
-            .join(":");
-    }
-
-    let left = segments[..best_start]
-        .iter()
-        .map(|segment| format!("{segment:x}"))
-        .collect::<Vec<_>>()
-        .join(":");
-    let right = segments[best_start + best_length..]
-        .iter()
-        .map(|segment| format!("{segment:x}"))
-        .collect::<Vec<_>>()
-        .join(":");
-
-    format!("{left}::{right}")
-}
-
-fn read_ip_addresses() -> String {
-    use std::{collections::BTreeSet, ptr};
-
-    let mut head: *mut libc::ifaddrs = ptr::null_mut();
-    // SAFETY: head is a valid out-pointer. On success libc initializes it with
-    // a linked list that is released exactly once with freeifaddrs below.
-    if unsafe { libc::getifaddrs(&mut head) } != 0 || head.is_null() {
-        return "unknown".to_owned();
-    }
-
-    let mut addresses = BTreeSet::new();
-    let mut current = head;
-    // SAFETY: The list remains owned by this function until freeifaddrs below.
-    // Each node and address pointer is checked for null before dereferencing.
-    unsafe {
-        while !current.is_null() {
-            let entry = &*current;
-            if !entry.ifa_addr.is_null()
-                && entry.ifa_flags & libc::IFF_UP as u32 != 0
-                && entry.ifa_flags & libc::IFF_LOOPBACK as u32 == 0
-            {
-                let rendered = match (*entry.ifa_addr).sa_family as i32 {
-                    libc::AF_INET => {
-                        let socket_address = &*(entry.ifa_addr as *const libc::sockaddr_in);
-                        let octets = socket_address.sin_addr.s_addr.to_ne_bytes();
-                        let excluded = octets == [0, 0, 0, 0]
-                            || octets[0] == 127
-                            || (octets[0] == 169 && octets[1] == 254)
-                            || (224..=239).contains(&octets[0]);
-                        if excluded {
-                            None
-                        } else {
-                            Some(format!(
-                                "{}.{}.{}.{}",
-                                octets[0], octets[1], octets[2], octets[3]
-                            ))
-                        }
-                    }
-                    libc::AF_INET6 => {
-                        let socket_address = &*(entry.ifa_addr as *const libc::sockaddr_in6);
-                        let octets = socket_address.sin6_addr.s6_addr;
-                        let loopback =
-                            octets[..15].iter().all(|byte| *byte == 0) && octets[15] == 1;
-                        let link_local = octets[0] == 0xfe && octets[1] & 0xc0 == 0x80;
-                        let excluded = octets.iter().all(|byte| *byte == 0)
-                            || loopback
-                            || link_local
-                            || octets[0] == 0xff;
-                        if excluded {
-                            None
-                        } else {
-                            Some(format_ipv6_address(octets))
-                        }
-                    }
-                    _ => None,
-                };
-
-                if let Some(address) = rendered {
-                    addresses.insert(address);
-                }
-            }
-            current = entry.ifa_next;
-        }
-        libc::freeifaddrs(head);
-    }
-
-    if addresses.is_empty() {
-        return "unknown".to_owned();
-    }
-
-    // Prefer IPv4 for a compact, immediately useful default display.
-    addresses
-        .iter()
-        .find(|address| !address.contains(':'))
-        .or_else(|| addresses.iter().next())
-        .cloned()
-        .unwrap_or_else(|| "unknown".to_owned())
-}
-
 pub fn collect() -> SystemInfo {
-    let (memory, swap) = read_memory_and_swap();
+    // The default interface intentionally displays only this compact set.
+    // Do not probe hidden hardware modules on the default path: several of
+    // them enumerate sysfs or mounted filesystems and add work without
+    // contributing anything to the rendered output.
+    let (memory, _) = read_memory_and_swap();
 
     SystemInfo {
         user: env::var("USER")
@@ -1390,18 +1208,14 @@ pub fn collect() -> SystemInfo {
             .unwrap_or_else(|_| "unknown".into()),
         hostname: read("/proc/sys/kernel/hostname"),
         os: read_os(),
+        host: HostInfo {
+            vendor: read("/sys/class/dmi/id/sys_vendor"),
+            product: read("/sys/class/dmi/id/product_name"),
+        },
         kernel: read("/proc/sys/kernel/osrelease"),
+        uptime: parse_uptime_seconds(&read("/proc/uptime")),
         packages: packages::read_packages(),
-        shell: read_shell(),
-        shell_version: read_shell_version(),
-        desktop: read_desktop_or_window_manager(),
-        terminal: read_terminal(),
-        cpu: read_cpu(),
-        gpu: read_gpu(),
-        disk: read_disk(),
-        ip_address: read_ip_addresses(),
         memory,
-        swap,
         ..SystemInfo::default()
     }
 }
@@ -1426,7 +1240,6 @@ pub fn os_label(os: &OsInfo) -> String {
     os.name.clone()
 }
 
-#[allow(dead_code)]
 pub fn uptime(seconds: f64) -> String {
     let n = seconds.max(0.0) as u64;
     let d = n / 86_400;
@@ -1440,7 +1253,6 @@ pub fn uptime(seconds: f64) -> String {
     }
 }
 
-#[allow(dead_code)]
 pub fn memory_compact(m: &MemoryInfo) -> String {
     let Some(total) = m.total_kb.filter(|total| *total > 0) else {
         return "unknown".into();
@@ -1576,38 +1388,7 @@ pub fn network(n: &NetworkInfo) -> String {
     )
 }
 
-pub fn cpu(c: &CpuInfo) -> String {
-    if c.model.is_empty() || c.model == "unknown" {
-        return "unknown".to_owned();
-    }
-
-    let model = c
-        .model
-        .split(" CPU @")
-        .next()
-        .unwrap_or(&c.model)
-        .replace("(R)", "")
-        .replace("(TM)", "")
-        .replace("  ", " ");
-
-    let mut details = Vec::new();
-    if let Some(cores) = c.physical_cores {
-        details.push(format!("{cores}C"));
-    }
-    if c.threads > 0 {
-        details.push(format!("{}T", c.threads));
-    }
-    if let Some(mhz) = c.frequency_mhz {
-        details.push(format!("{:.2}GHz", mhz as f64 / 1000.0));
-    }
-
-    if details.is_empty() {
-        model
-    } else {
-        format!("{} ({})", model.trim(), details.join("/"))
-    }
-}
-
+#[allow(dead_code)]
 pub fn shell(shell: &str, version: &str) -> String {
     let name = Path::new(shell)
         .file_name()
@@ -1624,37 +1405,6 @@ pub fn shell(shell: &str, version: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn cpu_output_is_compact_and_does_not_repeat_base_frequency() {
-        let rendered = cpu(&CpuInfo {
-            model: "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz".into(),
-            physical_cores: Some(6),
-            threads: 12,
-            frequency_mhz: Some(3640),
-        });
-        assert_eq!(rendered, "Intel Core i7-8700 (6C/12T/3.64GHz)");
-    }
-
-    #[test]
-    fn ipv6_formatter_uses_rfc_style_zero_compression() {
-        assert_eq!(format_ipv6_address([0; 16]), "::");
-        assert_eq!(
-            format_ipv6_address([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
-            "::1"
-        );
-        assert_eq!(
-            format_ipv6_address([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
-            "2001:db8::1"
-        );
-    }
-
-    #[test]
-    fn known_intel_integrated_gpu_ids_have_readable_names_without_pci_database() {
-        assert_eq!(known_gpu_model("0x8086", "3e92"), Some("UHD Graphics 630"));
-        assert_eq!(known_gpu_model("0x8086", "3e98"), Some("UHD Graphics 620"));
-        assert_eq!(known_gpu_model("0x10de", "3e92"), None);
-    }
 
     #[test]
     fn pci_ids_parser_matches_only_requested_top_level_devices() {
