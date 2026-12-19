@@ -834,6 +834,7 @@ fn read_memory_and_swap() -> (MemoryInfo, SwapInfo) {
     parse_meminfo(&text)
 }
 
+#[allow(dead_code)]
 fn parse_uptime_seconds(text: &str) -> Option<f64> {
     let seconds = text.split_whitespace().next()?.parse::<f64>().ok()?;
     (seconds.is_finite() && seconds >= 0.0).then_some(seconds)
@@ -1404,6 +1405,7 @@ pub fn os_label(os: &OsInfo) -> String {
     os.name.clone()
 }
 
+#[allow(dead_code)]
 pub fn uptime(seconds: f64) -> String {
     let n = seconds.max(0.0) as u64;
     let d = n / 86_400;
@@ -1417,6 +1419,7 @@ pub fn uptime(seconds: f64) -> String {
     }
 }
 
+#[allow(dead_code)]
 pub fn memory_compact(m: &MemoryInfo) -> String {
     let Some(total) = m.total_kb.filter(|total| *total > 0) else {
         return "unknown".into();
