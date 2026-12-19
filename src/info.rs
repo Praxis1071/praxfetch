@@ -1246,8 +1246,56 @@ fn read_terminal() -> String {
         .unwrap_or_else(|| "unknown".to_owned())
 }
 
+fn format_ipv6_address(octets: [u8; 16]) -> String {
+    let segments: [u16; 8] = std::array::from_fn(|index| {
+        u16::from_be_bytes([octets[index * 2], octets[index * 2 + 1]])
+    });
+
+    let mut best_start = 0usize;
+    let mut best_length = 0usize;
+    let mut index = 0usize;
+
+    while index < segments.len() {
+        if segments[index] != 0 {
+            index += 1;
+            continue;
+        }
+
+        let start = index;
+        while index < segments.len() && segments[index] == 0 {
+            index += 1;
+        }
+        let length = index - start;
+        if length > best_length && length >= 2 {
+            best_start = start;
+            best_length = length;
+        }
+    }
+
+    if best_length == 0 {
+        return segments
+            .iter()
+            .map(|segment| format!("{segment:x}"))
+            .collect::<Vec<_>>()
+            .join(":");
+    }
+
+    let left = segments[..best_start]
+        .iter()
+        .map(|segment| format!("{segment:x}"))
+        .collect::<Vec<_>>()
+        .join(":");
+    let right = segments[best_start + best_length..]
+        .iter()
+        .map(|segment| format!("{segment:x}"))
+        .collect::<Vec<_>>()
+        .join(":");
+
+    format!("{left}::{right}")
+}
+
 fn read_ip_addresses() -> String {
-    use std::{collections::BTreeSet, ffi::CStr, ptr};
+    use std::{collections::BTreeSet, ptr};
 
     let mut head: *mut libc::ifaddrs = ptr::null_mut();
     // SAFETY: head is a valid out-pointer. On success libc initializes it with
@@ -1267,8 +1315,7 @@ fn read_ip_addresses() -> String {
                 && entry.ifa_flags & libc::IFF_UP as u32 != 0
                 && entry.ifa_flags & libc::IFF_LOOPBACK as u32 == 0
             {
-                let family = (*entry.ifa_addr).sa_family as i32;
-                let address_ptr = match family {
+                let rendered = match (*entry.ifa_addr).sa_family as i32 {
                     libc::AF_INET => {
                         let socket_address = &*(entry.ifa_addr as *const libc::sockaddr_in);
                         let octets = socket_address.sin_addr.s_addr.to_ne_bytes();
@@ -1277,9 +1324,12 @@ fn read_ip_addresses() -> String {
                             || (octets[0] == 169 && octets[1] == 254)
                             || (224..=239).contains(&octets[0]);
                         if excluded {
-                            ptr::null()
+                            None
                         } else {
-                            &socket_address.sin_addr as *const _ as *const libc::c_void
+                            Some(format!(
+                                "{}.{}.{}.{}",
+                                octets[0], octets[1], octets[2], octets[3]
+                            ))
                         }
                     }
                     libc::AF_INET6 => {
@@ -1293,25 +1343,16 @@ fn read_ip_addresses() -> String {
                             || link_local
                             || octets[0] == 0xff;
                         if excluded {
-                            ptr::null()
+                            None
                         } else {
-                            &socket_address.sin6_addr as *const _ as *const libc::c_void
+                            Some(format_ipv6_address(octets))
                         }
                     }
-                    _ => ptr::null(),
+                    _ => None,
                 };
 
-                if !address_ptr.is_null() {
-                    let mut buffer = [0 as libc::c_char; libc::INET6_ADDRSTRLEN as usize];
-                    let rendered = libc::inet_ntop(
-                        family,
-                        address_ptr,
-                        buffer.as_mut_ptr(),
-                        buffer.len() as libc::socklen_t,
-                    );
-                    if !rendered.is_null() {
-                        addresses.insert(CStr::from_ptr(rendered).to_string_lossy().into_owned());
-                    }
+                if let Some(address) = rendered {
+                    addresses.insert(address);
                 }
             }
             current = entry.ifa_next;
