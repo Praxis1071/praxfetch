@@ -4,31 +4,20 @@ use crate::info::OsInfo;
 
 pub fn logo(_os: &OsInfo) -> Vec<String> {
     [
-        "             /\\",
-        "            /  \\",
-        "           / /\\ \\",
-        "          / /  \\ \\",
-        "         /_/____\\_\\",
-        "         \\ \\    / /",
-        "          \\ \\__/ /",
-        "       ____\\  /\\  /____",
-        "   ___/_____\\<oo>/_____\\___",
-        "  <<___<\\____<o>||<o>____/___>>",
-        "   \\_______/ || \\_______//",
-        "       \\____/ || \\____/",
-        "         \\__/ || \\__/",
-        "            \\ || /",
-        "             \\||/",
-        "              ||",
-        "          ____||____",
-        "         /____||____\\",
-        "              /__\\",
+        "       .--.",
+        "      |o_o |",
+        "      |:_/ |",
+        "     //   \\ \\",
+        "    (|     | )",
+        "   /'\\_   _/\\",
+        "   \\___)=(___/",
     ]
     .iter()
     .map(|line| (*line).to_owned())
     .collect()
 }
 
+/// Return the terminal-column width of the built-in ASCII logo.
 pub fn logo_width(lines: &[String]) -> usize {
     lines
         .iter()
@@ -37,6 +26,7 @@ pub fn logo_width(lines: &[String]) -> usize {
         .unwrap_or(0)
 }
 
+/// Pad a logo line to an exact terminal-column width.
 pub fn pad_logo_line(line: &str, width: usize) -> String {
     let current = visible_width(line);
     if current >= width {
@@ -49,8 +39,10 @@ fn visible_width(value: &str) -> usize {
     let chars: Vec<char> = value.chars().collect();
     let mut width = 0usize;
     let mut index = 0;
+
     while index < chars.len() {
         let ch = chars[index];
+
         if ch == '\u{1b}' && index + 1 < chars.len() && chars[index + 1] == '[' {
             index += 2;
             while index < chars.len() {
@@ -63,9 +55,11 @@ fn visible_width(value: &str) -> usize {
             }
             continue;
         }
+
         width += 1;
         index += 1;
     }
+
     width
 }
 
@@ -96,6 +90,7 @@ fn distro_family<'a>(id: &'a str, like: &'a str) -> &'a str {
 pub fn colorize_logo_line(line: &str, os: &OsInfo) -> String {
     let id = os.id.to_lowercase();
     let like = os.id_like.to_lowercase();
+
     match distro_family(&id, &like) {
         "cachyos" | "alpine" => line.bright_cyan().bold().to_string(),
         "arch" => line.cyan().bold().to_string(),
@@ -114,9 +109,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_distribution_uses_the_same_praxis_emblem() {
+    fn every_distribution_uses_the_same_tux_logo() {
         let distributions = ["cachyos", "arch", "ubuntu", "debian", "fedora", "nixos"];
         let expected = logo(&OsInfo::default());
+
         for id in distributions {
             let os = OsInfo {
                 id: id.to_owned(),
@@ -124,13 +120,8 @@ mod tests {
             };
             assert_eq!(logo(&os), expected);
         }
-        assert!(expected.len() >= 18);
         assert!(expected.iter().all(|line| line == line.trim_end()));
-        assert!(expected.iter().any(|line| line.contains("<\\____")));
-        assert!(expected.iter().any(|line| line.contains("||")));
-        assert!(expected
-            .iter()
-            .any(|line| line.contains("/\\") || line.contains("\\\\")));
+        assert!(expected.iter().any(|line| line.contains("o_o")));
     }
 
     #[test]
