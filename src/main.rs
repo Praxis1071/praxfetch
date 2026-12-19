@@ -24,14 +24,23 @@ fn main() {
 
     let system = info::collect();
     let logo = ascii::logo(&system.os);
-    let packages = system.packages.count
+    let packages = system
+        .packages
+        .count
         .map(|count| count.to_string())
         .unwrap_or_else(|| "unknown".to_owned());
 
     let fields = [
         ("", format!("{}@{}", system.user, system.hostname)),
         ("os", info::os_label(&system.os)),
-        ("kernel", if system.kernel.is_empty() { "unknown".to_owned() } else { system.kernel }),
+        (
+            "kernel",
+            if system.kernel.is_empty() {
+                "unknown".to_owned()
+            } else {
+                system.kernel
+            },
+        ),
         ("packages", packages),
         ("shell", info::shell(&system.shell, &system.shell_version)),
         ("desktop", system.desktop),
@@ -43,19 +52,26 @@ fn main() {
         ("ip", system.ip_address),
     ];
 
-    let label_width = fields.iter().map(|(key, _)| key.chars().count()).max().unwrap_or(0);
+    let label_width = fields
+        .iter()
+        .map(|(key, _)| key.chars().count())
+        .max()
+        .unwrap_or(0);
     let logo_column_width = ascii::logo_width(&logo) + 4;
 
     for index in 0..logo.len().max(fields.len()) {
         let left = logo.get(index).map(String::as_str).unwrap_or("");
-        let right = fields.get(index).map(|(key, value)| {
-            if key.is_empty() {
-                value.green().bold().to_string()
-            } else {
-                let label = format!("{:<width$}", key, width = label_width);
-                format!("{} {}", label.cyan().bold(), value)
-            }
-        }).unwrap_or_default();
+        let right = fields
+            .get(index)
+            .map(|(key, value)| {
+                if key.is_empty() {
+                    value.green().bold().to_string()
+                } else {
+                    let label = format!("{:<width$}", key, width = label_width);
+                    format!("{} {}", label.cyan().bold(), value)
+                }
+            })
+            .unwrap_or_default();
 
         let logo_part = if left.is_empty() {
             " ".repeat(logo_column_width)
