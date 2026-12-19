@@ -1607,9 +1607,7 @@ mod tests {
             "::1"
         );
         assert_eq!(
-            format_ipv6_address([
-                0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-            ]),
+            format_ipv6_address([0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
             "2001:db8::1"
         );
     }
