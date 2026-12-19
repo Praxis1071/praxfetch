@@ -398,6 +398,7 @@ pub struct SystemInfo {
     pub gpu: GpuInfo,
     pub display: DisplayInfo,
     pub network: NetworkInfo,
+    pub ip_address: String,
 }
 
 fn read(path: &str) -> String {
@@ -1195,12 +1196,108 @@ fn read_disk() -> DiskInfo {
     result
 }
 
+
+fn read_shell() -> String {
+    env::var("SHELL").unwrap_or_default()
+}
+
+fn read_shell_version() -> String {
+    ["FISH_VERSION", "BASH_VERSION", "ZSH_VERSION"]
+        .iter()
+        .find_map(|key| env::var(key).ok().filter(|value| !value.is_empty()))
+        .unwrap_or_default()
+}
+
+fn read_desktop_or_window_manager() -> String {
+    for key in ["XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION"] {
+        if let Ok(value) = env::var(key) {
+            if !value.trim().is_empty() {
+                return value.replace(':', " / ");
+            }
+        }
+    }
+
+    for (key, name) in [
+        ("HYPRLAND_INSTANCE_SIGNATURE", "Hyprland"),
+        ("SWAYSOCK", "Sway"),
+        ("I3SOCK", "i3"),
+        ("WAYFIRE_SOCKET", "Wayfire"),
+        ("KDE_FULL_SESSION", "KDE Plasma"),
+        ("GNOME_DESKTOP_SESSION_ID", "GNOME"),
+    ] {
+        if env::var_os(key).is_some() {
+            return name.to_owned();
+        }
+    }
+    "unknown".to_owned()
+}
+
+fn read_terminal() -> String {
+    env::var("TERM_PROGRAM")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .or_else(|| env::var("TERM").ok().filter(|value| !value.is_empty()))
+        .unwrap_or_else(|| "unknown".to_owned())
+}
+
+fn read_ip_addresses() -> String {
+    use std::{collections::BTreeSet, net::{Ipv4Addr, Ipv6Addr}, ptr};
+
+    let mut head: *mut libc::ifaddrs = ptr::null_mut();
+    // SAFETY: head is a valid out-pointer. On success libc initializes it with
+    // a linked list that is released exactly once with freeifaddrs below.
+    if unsafe { libc::getifaddrs(&mut head) } != 0 || head.is_null() {
+        return "unknown".to_owned();
+    }
+
+    let mut addresses = BTreeSet::new();
+    let mut current = head;
+    // SAFETY: The list remains owned by this function until freeifaddrs below.
+    // Each node and address pointer is checked for null before dereferencing.
+    unsafe {
+        while !current.is_null() {
+            let entry = &*current;
+            if !entry.ifa_addr.is_null()
+                && entry.ifa_flags & libc::IFF_UP as u32 != 0
+                && entry.ifa_flags & libc::IFF_LOOPBACK as u32 == 0
+            {
+                let address = &*entry.ifa_addr;
+                match address.sa_family as i32 {
+                    libc::AF_INET => {
+                        let socket_address = &*(entry.ifa_addr as *const libc::sockaddr_in);
+                        let ip = Ipv4Addr::from(socket_address.sin_addr.s_addr.to_ne_bytes());
+                        if !ip.is_loopback() && !ip.is_unspecified()
+                            && !ip.is_link_local() && !ip.is_multicast()
+                        {
+                            addresses.insert(ip.to_string());
+                        }
+                    }
+                    libc::AF_INET6 => {
+                        let socket_address = &*(entry.ifa_addr as *const libc::sockaddr_in6);
+                        let ip = Ipv6Addr::from(socket_address.sin6_addr.s6_addr);
+                        if !ip.is_loopback() && !ip.is_unspecified()
+                            && !ip.is_unicast_link_local() && !ip.is_multicast()
+                        {
+                            addresses.insert(ip.to_string());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            current = entry.ifa_next;
+        }
+        libc::freeifaddrs(head);
+    }
+
+    if addresses.is_empty() {
+        "unknown".to_owned()
+    } else {
+        addresses.into_iter().collect::<Vec<_>>().join(" / ")
+    }
+}
+
 pub fn collect() -> SystemInfo {
-    // The default interface intentionally displays only this compact set.
-    // Do not probe hidden hardware modules on the default path: several of
-    // them enumerate sysfs or mounted filesystems and add work without
-    // contributing anything to the rendered output.
-    let (memory, _) = read_memory_and_swap();
+    let (memory, swap) = read_memory_and_swap();
 
     SystemInfo {
         user: env::var("USER")
@@ -1213,9 +1310,17 @@ pub fn collect() -> SystemInfo {
             product: read("/sys/class/dmi/id/product_name"),
         },
         kernel: read("/proc/sys/kernel/osrelease"),
-        uptime: parse_uptime_seconds(&read("/proc/uptime")),
         packages: packages::read_packages(),
+        shell: read_shell(),
+        shell_version: read_shell_version(),
+        desktop: read_desktop_or_window_manager(),
+        terminal: read_terminal(),
+        cpu: read_cpu(),
+        gpu: read_gpu(),
+        disk: read_disk(),
+        ip_address: read_ip_addresses(),
         memory,
+        swap,
         ..SystemInfo::default()
     }
 }
@@ -1389,6 +1494,28 @@ pub fn network(n: &NetworkInfo) -> String {
 }
 
 #[allow(dead_code)]
+
+pub fn cpu(c: &CpuInfo) -> String {
+    if c.model.is_empty() || c.model == "unknown" {
+        return "unknown".to_owned();
+    }
+    let mut details = Vec::new();
+    if let Some(cores) = c.physical_cores {
+        details.push(format!("{cores} cores"));
+    }
+    if c.threads > 0 {
+        details.push(format!("{} threads", c.threads));
+    }
+    if let Some(mhz) = c.frequency_mhz {
+        details.push(format!("{:.2} GHz", mhz as f64 / 1000.0));
+    }
+    if details.is_empty() {
+        c.model.clone()
+    } else {
+        format!("{} ({})", c.model, details.join(", "))
+    }
+}
+
 pub fn shell(shell: &str, version: &str) -> String {
     let name = Path::new(shell)
         .file_name()
