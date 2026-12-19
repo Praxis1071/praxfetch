@@ -124,7 +124,10 @@ fn read_path(path: &Path) -> String {
 }
 
 fn known_gpu_model(vendor: &str, device: &str) -> Option<&'static str> {
-    match (vendor.to_ascii_lowercase().as_str(), device.to_ascii_lowercase().as_str()) {
+    match (
+        vendor.to_ascii_lowercase().as_str(),
+        device.to_ascii_lowercase().as_str(),
+    ) {
         ("0x8086", "3e92") => Some("UHD Graphics 630"),
         ("0x8086", "3e91") => Some("UHD Graphics 630"),
         ("0x8086", "3e98") => Some("UHD Graphics 620"),
