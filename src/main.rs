@@ -27,12 +27,18 @@ fn main() {
     let packages = system
         .packages
         .count
-        .map(|count| count.to_string())
+        .map(|count| {
+            if system.packages.manager.is_empty() || system.packages.manager == "unknown" {
+                count.to_string()
+            } else {
+                format!("{count} ({})", system.packages.manager)
+            }
+        })
         .unwrap_or_else(|| "unknown".to_owned());
 
     let fields = [
         ("", format!("{}@{}", system.user, system.hostname)),
-        ("os", info::os_label(&system.os)),
+        ("OS", info::os_label(&system.os)),
         (
             "kernel",
             if system.kernel.is_empty() {
@@ -41,15 +47,15 @@ fn main() {
                 system.kernel
             },
         ),
-        ("packages", packages),
-        ("shell", info::shell(&system.shell, &system.shell_version)),
-        ("desktop", system.desktop),
-        ("terminal", system.terminal),
-        ("cpu", info::cpu(&system.cpu)),
-        ("gpu", info::gpu(&system.gpu)),
-        ("memory", info::memory(&system.memory)),
-        ("disk", info::disk(&system.disk)),
-        ("ip", system.ip_address),
+        ("PACKAGES", packages),
+        ("SHELL", info::shell(&system.shell, &system.shell_version)),
+        ("DESKTOP", system.desktop),
+        ("TERMINAL", system.terminal),
+        ("CPU", info::cpu(&system.cpu)),
+        ("GPU", info::gpu(&system.gpu)),
+        ("MEMORY", info::memory(&system.memory)),
+        ("DISK", info::disk(&system.disk)),
+        ("IP", system.ip_address),
     ];
 
     let label_width = fields
@@ -68,7 +74,7 @@ fn main() {
                     value.green().bold().to_string()
                 } else {
                     let label = format!("{:<width$}", key, width = label_width);
-                    format!("{} {}", label.cyan().bold(), value)
+                    format!("{}  {}", label.cyan().bold(), value)
                 }
             })
             .unwrap_or_default();
