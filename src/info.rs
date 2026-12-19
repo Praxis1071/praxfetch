@@ -1212,7 +1212,11 @@ fn read_shell_version() -> String {
 }
 
 fn read_desktop_or_window_manager() -> String {
-    for key in ["XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION"] {
+    for key in [
+        "XDG_CURRENT_DESKTOP",
+        "XDG_SESSION_DESKTOP",
+        "DESKTOP_SESSION",
+    ] {
         if let Ok(value) = env::var(key) {
             if !value.trim().is_empty() {
                 return value.replace(':', " / ");
@@ -1244,7 +1248,11 @@ fn read_terminal() -> String {
 }
 
 fn read_ip_addresses() -> String {
-    use std::{collections::BTreeSet, ffi::CStr, ptr};
+    use std::{
+        collections::BTreeSet,
+        ffi::CStr,
+        ptr,
+    };
 
     let mut head: *mut libc::ifaddrs = ptr::null_mut();
     // SAFETY: head is a valid out-pointer. On success libc initializes it with
@@ -1273,7 +1281,9 @@ fn read_ip_addresses() -> String {
                             || octets[0] == 127
                             || (octets[0] == 169 && octets[1] == 254)
                             || (224..=239).contains(&octets[0]);
-                        if excluded { ptr::null() } else {
+                        if excluded {
+                            ptr::null()
+                        } else {
                             &socket_address.sin_addr as *const _ as *const libc::c_void
                         }
                     }
