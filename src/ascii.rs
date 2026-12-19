@@ -35,7 +35,11 @@ pub fn logo(_os: &OsInfo) -> Vec<String> {
 }
 
 pub fn logo_width(lines: &[String]) -> usize {
-    lines.iter().map(|line| visible_width(line)).max().unwrap_or(0)
+    lines
+        .iter()
+        .map(|line| visible_width(line))
+        .max()
+        .unwrap_or(0)
 }
 
 pub fn pad_logo_line(line: &str, width: usize) -> String {
@@ -119,14 +123,19 @@ mod tests {
         let distributions = ["cachyos", "arch", "ubuntu", "debian", "fedora", "nixos"];
         let expected = logo(&OsInfo::default());
         for id in distributions {
-            let os = OsInfo { id: id.to_owned(), ..Default::default() };
+            let os = OsInfo {
+                id: id.to_owned(),
+                ..Default::default()
+            };
             assert_eq!(logo(&os), expected);
         }
         assert!(expected.len() >= 20);
         assert!(expected.iter().all(|line| line == line.trim_end()));
         assert!(expected.iter().any(|line| line.contains("<\\____")));
         assert!(expected.iter().any(|line| line.contains("||")));
-        assert!(expected.iter().any(|line| line.contains("/\\") || line.contains("\\\\")));
+        assert!(expected
+            .iter()
+            .any(|line| line.contains("/\\") || line.contains("\\\\")));
     }
 
     #[test]
