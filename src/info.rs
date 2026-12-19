@@ -1601,6 +1601,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ipv6_formatter_uses_rfc_style_zero_compression() {
+        assert_eq!(format_ipv6_address([0; 16]), "::");
+        assert_eq!(
+            format_ipv6_address([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
+            "::1"
+        );
+        assert_eq!(
+            format_ipv6_address([
+                0x20, 0x01, 0x0d, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+            ]),
+            "2001:db8::1"
+        );
+    }
+
+    #[test]
     fn pci_ids_parser_matches_only_requested_top_level_devices() {
         let database = "\
 8086  Intel Corporation\n\
