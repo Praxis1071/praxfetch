@@ -30,13 +30,11 @@ praxfetch, harici komutlar çalıştırmak yerine Linux çekirdeği ve sistem ü
 - **Pil** — Kullanılabilir olduğunda /sys/class/power_supply/BAT*; şarj oluyor, deşarj oluyor, dolu ve şarj olmuyor durumları korunur. Birbiriyle uyumsuz enerji/şarj birimleri karıştırılmaz ve birden fazla pil birleştirilirken geçersiz kapasite ağırlıkları reddedilir.
 - **GPU** — Linux DRM/sysfs kart aygıtları ve çekirdek sürücüsü; kullanılabilir olduğunda PCI üretici/aygıt kimlikleri yerel pci.ids veritabanından çözülür, bu mümkün değilse okunabilir üretici/kimlik bilgisi gösterilir.
 - **Ekran** — Bağlı DRM konektör adları; sysfs tarafından sunulan desteklenen modlar listesinden etkin çözünürlük çıkarımı yapılmaz.
-- **Ağ** — Arayüz sayısı, çalışma bağlantısı durumu ve kablosuz arayüz sayısı; IP adresleri yerel arayüz API'sinden alınır.
+- **Ağ** — Arayüz sayısı, çalışma bağlantısı durumu ve kablosuz arayüz sayısı (dahili olarak tespit edilir; varsayılan sade çıktıda gösterilmez).
 
-## ASCII logosu ve varsayılan çıktı
+## ASCII logosu
 
-Varsayılan ASCII logosu, Praxis profilindeki üçgen Selçuklu esintili sembolü, dikey kılıcı ve çift başlı kartalı yalnızca ASCII karakterleriyle kompakt ve simetrik biçimde yorumlar. Profildeki yazı, numara, arka plan ve neon/devre süsleri çıktıya dahil edilmez. Logo, sistem bilgileri sağında kalacak şekilde hizalanır ve dağıtıma göre renk vurgusu alır.
-
-Varsayılan bilgi alanları: kullanıcı@ana makine, OS, KERNEL, PACKAGES, SHELL, DESKTOP, TERMINAL, CPU, GPU, MEMORY, DISK ve IP. Paket yöneticisi biliniyorsa paket sayısıyla birlikte gösterilir; CPU modeli ve anlık frekans tekrar etmeyecek şekilde kısaltılır. IP alanında etkin IPv4 tercih edilir, IPv4 yoksa IPv6 gösterilir. Bulunamayan bilgiler `unknown` olarak gösterilir; IP tespiti yalnızca yerel arayüz adreslerini okur, harici ağa bağlanmaz.
+praxfetch, tüm Linux dağıtımlarında her zaman aynı Tux ASCII maskotunu gösterir. Varsayılan çıktı bilinçli olarak sadedir: kullanıcı@ana makine adı, işletim sistemi, ana makine, çekirdek, çalışma süresi, paket sayısı ve MiB cinsinden kullanılan/toplam bellek. Varsayılan olarak ek sistem alanları veya renk bloklu alt bilgi yazdırılmaz. Dağıtıma özgü renk vurguları yine de uygulanabilir.
 
 ## Tasarım kısıtları
 
@@ -109,7 +107,7 @@ Kod bilinçli olarak küçük tutulmuştur; ancak tespit ve biçimlendirme aras�
 - src/info.rs — Mevcut Linux tespit, ayrıştırma, doğrulama ve biçimlendirme uygulaması; daha ileri modüler ayrıştırma ROADMAP.md içinde planlanmıştır.
 - src/info/os_release.rs — os-release içindeki tırnaklı ve kaçışlı değerlerin yalıtılmış, belirleyici biçimde ayrıştırılması.
 - src/info/packages.rs — Paket veritabanı tespiti ve yerel paket sayımları; Arch pacman yerel veritabanına öncelik verir.
-- src/ascii.rs — Praxis sembolünün ASCII yorumu, terminal genişliğine güvenli dolgu ve dağıtımı dikkate alan renk vurguları.
+- src/ascii.rs — Tek Tux logosu, terminal genişliğine güvenli dolgu ve dağıtımı dikkate alan renk vurguları.
 - src/main.rs — Komut satırı ayrıştırması ve son sunum.
 
 Bu yaklaşım, Fastfetch gibi olgun sistem bilgisi araçlarında kullanılan bir ilkeyi izler: tespit mantığı sunum mantığına bağlı olmamalıdır.
