@@ -1354,10 +1354,16 @@ fn read_ip_addresses() -> String {
     }
 
     if addresses.is_empty() {
-        "unknown".to_owned()
-    } else {
-        addresses.into_iter().collect::<Vec<_>>().join(" / ")
+        return "unknown".to_owned();
     }
+
+    // Prefer IPv4 for a compact, immediately useful default display.
+    addresses
+        .iter()
+        .find(|address| !address.contains(':'))
+        .or_else(|| addresses.iter().next())
+        .cloned()
+        .unwrap_or_else(|| "unknown".to_owned())
 }
 
 pub fn collect() -> SystemInfo {
@@ -1559,20 +1565,31 @@ pub fn cpu(c: &CpuInfo) -> String {
     if c.model.is_empty() || c.model == "unknown" {
         return "unknown".to_owned();
     }
+
+    let model = c
+        .model
+        .split(" CPU @")
+        .next()
+        .unwrap_or(&c.model)
+        .replace("(R)", "")
+        .replace("(TM)", "")
+        .replace("  ", " ");
+
     let mut details = Vec::new();
     if let Some(cores) = c.physical_cores {
-        details.push(format!("{cores} cores"));
+        details.push(format!("{cores}C"));
     }
     if c.threads > 0 {
-        details.push(format!("{} threads", c.threads));
+        details.push(format!("{}T", c.threads));
     }
     if let Some(mhz) = c.frequency_mhz {
-        details.push(format!("{:.2} GHz", mhz as f64 / 1000.0));
+        details.push(format!("{:.2}GHz", mhz as f64 / 1000.0));
     }
+
     if details.is_empty() {
-        c.model.clone()
+        model
     } else {
-        format!("{} ({})", c.model, details.join(", "))
+        format!("{} ({})", model.trim(), details.join("/"))
     }
 }
 
@@ -1592,6 +1609,17 @@ pub fn shell(shell: &str, version: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cpu_output_is_compact_and_does_not_repeat_base_frequency() {
+        let rendered = cpu(&CpuInfo {
+            model: "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz".into(),
+            physical_cores: Some(6),
+            threads: 12,
+            frequency_mhz: Some(3640),
+        });
+        assert_eq!(rendered, "Intel Core i7-8700 (6C/12T/3.64GHz)");
+    }
 
     #[test]
     fn ipv6_formatter_uses_rfc_style_zero_compression() {
